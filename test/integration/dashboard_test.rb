@@ -20,6 +20,35 @@ class DashboardTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "삼성전자"
   end
 
+  test "opens cumulative sector stocks page from dashboard" do
+    login
+    trade_date = Date.new(2026, 6, 5)
+    sector = Sector.create!(name: "반도체")
+    stock = Stock.create!(ticker: "005930", name: "삼성전자")
+    stock.assign_sector!(sector: sector, effective_on: trade_date)
+    snapshot = MarketSnapshot.create!(trade_date: trade_date, snapshot_type: "closing", status: "success")
+    snapshot.snapshot_items.create!(stock: stock, trade_value: 100_000_000_000, change_rate: 3.2, volume: 1_000, current_price: 70_000)
+
+    get root_path(trade_date: trade_date, snapshot_type: snapshot.snapshot_type)
+
+    assert_response :success
+    assert_select "a[href='#{sector_stocks_path}']", text: "섹터 전체 종목"
+
+    get sector_stocks_path
+
+    assert_response :success
+    assert_select "h1", text: "섹터 전체 종목"
+    assert_select "a[href='#{sector_stock_path(sector)}']", text: /반도체/
+
+    get sector_stock_path(sector)
+
+    assert_response :success
+    assert_select "h1", text: "반도체"
+    assert_select "img[src='https://ssl.pstatic.net/imgfinance/chart/item/candle/day/005930.png']"
+    assert_includes response.body, "최근 수집: 16:00 장마감 확정"
+    assert_includes response.body, "현재 섹터: 반도체"
+  end
+
   test "renders sector preview with assigned sectors ordered by trade value" do
     login
     trade_date = Date.new(2026, 6, 5)

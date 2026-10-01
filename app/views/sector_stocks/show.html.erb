@@ -1,0 +1,60 @@
+<% content_for :title, "#{@sector.name} - 섹터 전체 종목 - Wave Rider" %>
+
+<section class="sector-history-page">
+  <div class="page-heading">
+    <div>
+      <h1><%= @sector.name %></h1>
+      <% if @latest_snapshot.present? %>
+        <p><%= @latest_snapshot.display_name %> 기준</p>
+      <% end %>
+    </div>
+
+    <div class="toolbar-actions">
+      <%= link_to "섹터 목록", sector_stocks_path, class: "ghost-button" %>
+      <%= link_to "대시보드", root_path, class: "ghost-button" %>
+    </div>
+  </div>
+
+  <% if @items.empty? %>
+    <div class="empty-state">
+      <h1>누적 종목이 없습니다.</h1>
+      <p>해당 섹터로 저장된 수집 종목이 없습니다.</p>
+    </div>
+  <% else %>
+    <div class="sector-history-stock-grid">
+      <% @items.each do |item| %>
+        <% stock = item.stock %>
+        <% latest_sector = stock.sector_on(@latest_snapshot.trade_date) if @latest_snapshot.present? %>
+        <% stale = @latest_snapshot.present? && item.market_snapshot.trade_date < @latest_snapshot.trade_date %>
+
+        <article class="stock-card sector-history-stock-card">
+          <header class="stock-header">
+            <div>
+              <h3><%= stock.name %></h3>
+              <span class="ticker"><%= stock.ticker %></span>
+            </div>
+            <span class="status-badge <%= stale ? "status-stale" : "status-success" %>">
+              <%= item.market_snapshot.trade_date %>
+            </span>
+          </header>
+
+          <div class="stock-metrics">
+            <span><%= format_ekrw(item.trade_value) %></span>
+            <strong><%= format_percent(item.change_rate) %></strong>
+          </div>
+
+          <div class="stock-chart-frame">
+            <img class="stock-chart" src="<%= item.chart_url %>" alt="<%= stock.name %> 일봉차트" loading="lazy">
+          </div>
+
+          <div class="sector-history-stock-footer">
+            <span class="sector-chip">최근 수집: <%= item.market_snapshot.snapshot_type_label %></span>
+            <% if latest_sector.present? %>
+              <span class="sector-chip">현재 섹터: <%= latest_sector.name %></span>
+            <% end %>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+</section>

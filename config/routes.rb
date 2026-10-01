@@ -12,6 +12,8 @@ Rails.application.routes.draw do
   resource :session, only: %i[new create destroy]
   resource :collection, only: %i[create]
   resources :leader_selections, only: %i[create]
+  get "sector_stocks", to: "sector_stocks#index", as: :sector_stocks
+  get "sector_stocks/:sector_id", to: "sector_stocks#show", as: :sector_stock
   resources :stocks, only: [] do
     resource :sector_assignment, only: %i[update]
   end

@@ -21,6 +21,7 @@
     <% end %>
 
     <div class="toolbar-actions">
+      <%= link_to "섹터 전체 종목", sector_stocks_path, class: "ghost-button" %>
       <span class="status-badge status-<%= @snapshot&.status || "missing" %>"><%= status_label(@snapshot) %></span>
       <%= button_to "재수집",
                     collection_path,

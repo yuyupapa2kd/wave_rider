@@ -160,6 +160,28 @@ select {
   gap: 16px;
 }
 
+.sector-history-page {
+  display: grid;
+  gap: 16px;
+}
+
+.page-heading {
+  align-items: end;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.page-heading h1 {
+  font-size: 24px;
+  margin: 0 0 6px;
+}
+
+.page-heading p {
+  color: var(--muted);
+  margin: 0;
+}
+
 .toolbar {
   align-items: end;
   display: flex;
@@ -203,6 +225,87 @@ select {
 .status-collecting {
   background: #fff6e6;
   color: var(--warning);
+}
+
+.status-stale {
+  background: #eef2f4;
+  color: var(--muted);
+}
+
+.sector-history-grid {
+  align-items: stretch;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.sector-history-card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-bottom: 5px solid var(--accent);
+  border-radius: 8px;
+  color: var(--ink);
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  padding: 16px;
+  text-decoration: none;
+}
+
+.sector-history-card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 10px 22px rgba(23, 32, 38, 0.08);
+}
+
+.sector-history-card.is-unassigned {
+  border-bottom-color: #7b8790;
+  border-style: dashed;
+}
+
+.sector-history-card h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+
+.sector-history-card-metrics {
+  align-items: center;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr auto auto;
+}
+
+.sector-history-card-metrics span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sector-history-card-metrics strong {
+  font-size: 18px;
+}
+
+.sector-history-card-metrics em {
+  color: var(--accent-dark);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.sector-history-stock-grid {
+  align-items: start;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 420px));
+  justify-content: start;
+}
+
+.sector-history-stock-card {
+  min-height: auto;
+}
+
+.sector-history-stock-footer {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .global-assets {
@@ -745,9 +848,14 @@ select {
   }
 
   .toolbar-form,
-  .toolbar-actions {
+  .toolbar-actions,
+  .page-heading {
     align-items: stretch;
     display: grid;
+  }
+
+  .sector-history-stock-grid {
+    grid-template-columns: 1fr;
   }
 
   .global-assets-grid {

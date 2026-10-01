@@ -1,0 +1,41 @@
+<% content_for :title, "섹터 전체 종목 - Wave Rider" %>
+
+<section class="sector-history-page">
+  <div class="page-heading">
+    <div>
+      <h1>섹터 전체 종목</h1>
+      <% if @latest_snapshot.present? %>
+        <p><%= @latest_snapshot.display_name %> 기준</p>
+      <% end %>
+    </div>
+
+    <div class="toolbar-actions">
+      <%= link_to "대시보드", root_path, class: "ghost-button" %>
+    </div>
+  </div>
+
+  <% if @latest_snapshot.blank? %>
+    <div class="empty-state">
+      <h1>저장된 수집 데이터가 없습니다.</h1>
+      <p>수집이 완료된 뒤 섹터별 누적 종목을 확인할 수 있습니다.</p>
+    </div>
+  <% else %>
+    <div class="sector-history-grid">
+      <% @sector_summaries.each do |summary| %>
+        <%= link_to sector_stock_path(summary.sector),
+                    class: "sector-history-card #{"is-unassigned" if summary.unassigned?}" do %>
+          <div>
+            <h2><%= summary.sector.name %></h2>
+            <span class="sector-count">누적 <%= summary.history_stock_count %>종목</span>
+          </div>
+
+          <div class="sector-history-card-metrics">
+            <span>최근 <%= summary.latest_stock_count %>종목</span>
+            <strong><%= format_ekrw(summary.latest_total_trade_value) %></strong>
+            <em><%= format_percent(summary.latest_weighted_change_rate) %></em>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</section>
