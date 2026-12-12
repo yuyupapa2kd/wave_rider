@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-cpb_bot}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cpb_bot_password}
@@ -15,6 +16,7 @@ services:
       retries: 10
 
   web:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: Dockerfile.dev
@@ -38,6 +40,7 @@ services:
         condition: service_healthy
 
   jobs:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: Dockerfile.dev
@@ -50,6 +53,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cpb_bot_password}
       RAILS_ENV: development
       TZ: Asia/Seoul
+      EXPECTED_QUEUE_WORKERS: 5
     command: ./bin/jobs
     volumes:
       - .:/rails

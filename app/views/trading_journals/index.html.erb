@@ -1,0 +1,28 @@
+<% content_for :title, "매매일지 - Wave Rider" %>
+<section>
+  <div class="page-heading"><div><h1>매매일지</h1><p>거래 날짜별로 기록하고, 매수부터 전량 매도까지 복기하세요.</p></div><div class="toolbar-actions"><%= link_to "새 일지", new_trading_journal_path, class: "primary-button" %><%= link_to "대시보드", root_path, class: "ghost-button" %></div></div>
+  <div class="journal-calendar-toolbar">
+    <%= link_to "← 이전 달", trading_journals_path(month: (@month - 1.month).strftime("%Y-%m")), class: "ghost-button" %>
+    <h2><%= @month.strftime("%Y년 %m월") %></h2>
+    <%= link_to "다음 달 →", trading_journals_path(month: (@month + 1.month).strftime("%Y-%m")), class: "ghost-button" %>
+    <%= link_to "오늘", trading_journals_path, class: "ghost-button" %>
+    <span class="journal-block closing">종가배팅</span><span class="journal-block swing">스윙</span>
+  </div>
+  <div class="journal-calendar-scroll"><table class="journal-calendar" aria-label="월간 매매일지 달력">
+    <thead><tr><% %w[일 월 화 수 목 금 토].each do |day| %><th scope="col"><%= day %></th><% end %></tr></thead>
+    <tbody><% @days.each_slice(7) do |week| %><tr><% week.each do |day| %>
+      <td class="<%= 'outside-month' if day.month != @month.month %> <%= 'is-today' if day == Date.current %>">
+        <%= link_to day.day, new_trading_journal_path(date: day), class: "calendar-date", aria: { label: "#{day} 새 일지" } %>
+        <div class="calendar-events">
+          <% @drafts.fetch(day, []).each do |journal| %>
+            <%= link_to trading_journal_path(journal), class: "journal-block #{journal.strategy}" do %><strong><%= journal.stock.name %></strong><small><%= journal.strategy_label %> · 검토 중</small><% end %>
+          <% end %>
+          <% @events.fetch(day, []).each do |entry| %>
+            <% journal = entry.trading_journal %>
+            <%= link_to trading_journal_path(journal, anchor: "entry-#{entry.id}"), class: "journal-block #{journal.strategy}" do %><strong><%= journal.stock.name %></strong><small><%= journal.strategy_label %> · <%= journal_entry_label(entry) %></small><% end %>
+          <% end %>
+        </div>
+      </td>
+    <% end %></tr><% end %></tbody>
+  </table></div>
+</section>

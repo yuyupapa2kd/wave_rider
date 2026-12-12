@@ -10,6 +10,6 @@ class LeaderSelectionsController < ApplicationController
       LeaderSelection.unselect!(market_snapshot: snapshot, sector: sector, stock: stock)
     end
 
-    redirect_back fallback_location: root_path(trade_date: snapshot.trade_date, snapshot_type: snapshot.snapshot_type)
+    redirect_back fallback_location: market_overview_path(trade_date: snapshot.trade_date, snapshot_type: snapshot.snapshot_type)
   end
 end

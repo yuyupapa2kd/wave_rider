@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wave Rider · 미드나이트 네이비 디자인 계획</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e6edf5;font:16px/1.75 system-ui,sans-serif}main{max-width:940px;margin:36px auto;padding:0 22px}h1{font-size:28px;letter-spacing:-.6px}h2{font-size:19px;margin:0 0 10px}p{margin:9px 0}.muted{color:#a4b3c5}section{margin:18px 0;padding:22px 26px;background:#131f30;border:1px solid #2b3d52;border-radius:10px}li{margin:5px 0}.palette{display:flex;flex-wrap:wrap;gap:10px}.swatch{min-width:130px;flex:1;padding:12px;border:1px solid #3a5068;border-radius:6px}.sample{height:24px;border-radius:3px;margin-bottom:7px}.badge{display:inline-block;background:#163d42;color:#7cddd3;padding:3px 10px;border-radius:5px;font-size:13px}.preview{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.tile{padding:16px;background:#18283b;border:1px solid #2b3d52;border-radius:8px}.number{font-variant-numeric:tabular-nums;font-size:25px;font-weight:650;letter-spacing:-.5px}.button{display:inline-block;background:#45c7bb;color:#062a2b;font-weight:650;padding:8px 16px;border-radius:6px}.up{color:#ff7b87}.down{color:#78a9ff}small{display:block;color:#a4b3c5}@media(max-width:650px){.preview{grid-template-columns:1fr}section{padding:18px}main{padding:0 15px}}
+</style>
+</head>
+<body><main>
+<span class="badge">승인 완료 · 구현 및 검증 완료</span>
+<h1>Wave Rider · 미드나이트 네이비</h1>
+<p class="muted">2026-10-20 · 약 4분 검토 · 전체 페이지 적용 / 보관 이미지 원본 유지</p>
+<section><h2>1. 제품 목표</h2><p>분석 자료가 돋보이는 금융 리서치 화면으로 전체 디자인을 통일한다. 깊은 네이비 배경과 절제된 청록색을 사용하고, 글자·숫자·여백의 일관성으로 전문적인 인상을 만든다.</p><p>대시보드, 오늘의 시황, 글로벌 시황, 일봉·주봉 섹터 목록과 상세, 매매일지 달력·작성·상세, 로그인과 관련 관리 화면까지 기존 화면의 공통 디자인을 적용한다. 기능과 정보 순서는 유지한다.</p></section>
+<section><h2>2. 디자인 기준과 색상 예시</h2>
+<div class="palette">
+<div class="swatch"><div class="sample" style="background:#0b1220"></div>배경<small>#0B1220</small></div>
+<div class="swatch"><div class="sample" style="background:#131f30"></div>카드<small>#131F30</small></div>
+<div class="swatch"><div class="sample" style="background:#18283b"></div>입력·강조 면<small>#18283B</small></div>
+<div class="swatch"><div class="sample" style="background:#45c7bb"></div>주요 동작<small>#45C7BB</small></div>
+</div>
+<ul><li>본문은 밝은 회백색, 보조 정보는 대비가 확보된 청회색을 사용한다.</li><li>상승은 빨강, 하락은 파랑을 유지한다. 양수·음수 기호와 상태 문구로 색상 외에도 의미를 구별한다.</li><li>가격·등락률·수량은 숫자 폭을 맞추고, 표의 숫자는 오른쪽으로 정렬한다.</li><li>새 외부 글꼴 요청 없이 한글 시스템 글꼴을 사용한다. 제목·본문·보조 정보 크기를 일관되게 적용한다.</li><li>카드 테두리는 은은하게, 모서리는 절제되게 처리한다. 과도한 그림자·그라데이션·장식용 금색은 사용하지 않는다.</li><li>주요 버튼·입력창은 태블릿에서 누르기 편하도록 약 44px 이상의 높이를 확보한다. 키보드 포커스도 명확하게 표시한다.</li></ul>
+<p class="muted">아래는 실제 시세가 아닌 색감·타이포그래피 설명용 예시다.</p>
+<div class="preview"><div class="tile"><small>시장 지수 · 디자인 예시</small><div class="number">2,750.00</div><span class="up">+1.25%</span></div><div class="tile"><small>시장 지수 · 디자인 예시</small><div class="number">850.00</div><span class="down">−0.72%</span></div><div class="tile"><small>주요 동작 예시</small><p><span class="button">글로벌 시황</span></p></div></div>
+</section>
+<section><h2>3. 사용자 흐름과 화면별 적용</h2><ol><li><b>대시보드:</b> 기존 네 개 진입 카드를 유지하고 제목·보조 정보·호버·포커스 표현을 통일한다.</li><li><b>시황·섹터 화면:</b> 날짜·스냅샷·정렬 도구를 같은 스타일로 정돈한다. 기존 Pick 버튼과 섹터·종목 정보를 유지한다.</li><li><b>실시간으로 그리는 차트:</b> 글로벌 선 차트와 주봉·일봉 지표 차트의 배경·축·격자를 네이비 테마로 맞춘다. 선과 캔들의 식별성을 확보한다. 글로벌 차트 높이는 170px를 유지하고, 삭제한 설명·외부 버튼·솔라나는 되살리지 않는다.</li><li><b>이미지 차트:</b> 오늘의 시황의 기존 차트 이미지, 첨부 이미지, 매매일지에 고정 보관된 차트 이미지는 변색·재생성하지 않는다. 이미지 주변의 카드만 테마를 맞춘다.</li><li><b>매매일지:</b> 월간 달력, 종가배팅·스윙 구분, 초안 상태, 매수·매도 입력 영역을 같은 색상 체계로 정돈한다. 체크리스트와 입력 내용은 유지한다.</li></ol><p>태블릿을 기준으로 기존 가로·세로 반응형 구조를 유지하며, 좁은 화면에서도 가로 넘침과 버튼 겹침이 없도록 확인한다. 테마 전환 스위치나 새로운 화면 기능은 추가하지 않는다.</p></section>
+<section><h2>4. 데이터 흐름</h2><p>기존 수집·저장·조회 흐름 → 기존 화면 데이터 → 공통 색상·서체·간격 스타일 및 차트 표시 옵션 → 새 테마 화면.</p><p>데이터베이스 구조, 시세 계산, 스냅샷 기준, 수집 일정과 매매일지 저장 로직은 변경하지 않는다. 이미지 원본과 고정 보관 자료도 변경하지 않는다.</p></section>
+<section><h2>5. 구현 단계</h2><ol><li>기존 공통 스타일과 화면별 색상, 차트 표시 옵션을 확인한다.</li><li>배경·카드·텍스트·상태·테두리·동작 색상의 공통 기준을 정하고 적용한다.</li><li>내비게이션, 버튼, 조회 도구, 표, 배지, 폼과 달력을 정돈한다.</li><li>동적으로 그리는 차트의 배경·격자·축·선 색상을 조정한다.</li><li>주요 화면을 실제 브라우저에서 검토하고, 태블릿 가로·세로와 관련 기능을 검증한다.</li></ol></section>
+<section><h2>6. 주요 리스크</h2><ul><li>기존 화면별 밝은 배경이나 고정 글자색이 남으면 대비가 깨질 수 있다. 공통 화면뿐 아니라 상세·빈 상태·오류 안내도 확인한다.</li><li>차트의 빨강·파랑·청록색이 어두운 배경에서 구별되도록 조정한다.</li><li>흰 배경의 보관 이미지는 주변과 밝기 차이가 날 수 있다. 원본 보존 원칙에 따라 이미지 자체에는 필터를 적용하지 않는다.</li><li>전역 스타일 변경이 입력·달력·표의 배치에 영향을 줄 수 있어 화면별 검증을 수행한다.</li></ul></section>
+<section><h2>7. 검증해야 할 질문</h2><ul><li>배경·본문·보조 글자·상태의 대비가 충분하며 작은 숫자를 쉽게 읽을 수 있는가?</li><li>가격·수량·등락률의 정렬과 상승·하락 구분이 명확한가?</li><li>어두운 테마에서도 입력창·체크박스·선택 상태·포커스를 쉽게 구분하는가?</li><li>차트와 이미지를 구별해 적용했고, 보관 이미지와 저장 데이터가 그대로 유지되는가?</li></ul></section>
+<section><h2>8. 데모 검증 체크리스트</h2><ul><li>□ 전체 페이지에서 네이비·청록 테마와 일관된 버튼·입력 스타일이 적용된다.</li><li>□ 대시보드, 시황, 글로벌 시황, 일봉·주봉 섹터 화면을 정상적으로 이동한다.</li><li>□ 동적 차트가 정상 표시되고 기존 크기·지표·최근 20일 기준을 유지한다.</li><li>□ 차트 이미지와 업로드·고정 보관 이미지의 원본이 바뀌지 않는다.</li><li>□ 매매일지 달력·종류 구분·체크리스트·추가 매수·분할 매도 입력이 유지된다.</li><li>□ 태블릿 가로·세로에서 글자·도구·표가 겹치거나 화면 밖으로 넘치지 않는다.</li><li>□ 로그인·빈 자료·오류·초안·로딩 상태가 읽기 쉽게 표시된다.</li><li>□ 관련 자동 테스트와 실제 화면 검증을 통과한다.</li></ul></section>
+<p><b>승인에 따라 전체 테마 적용 완료. 전체 기능 테스트 75개 통과, 주요 화면과 태블릿 배치·글자 대비 검증 완료.</b></p>
+</main></body></html>

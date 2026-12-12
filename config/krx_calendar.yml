@@ -1,0 +1,26 @@
+# Public holidays: KASA 2026 calendar announcement, plus KRX May 1/year-end rules.
+# https://www.kasa.go.kr/prog/bbsArticle/BBSMSTR_000000000010/view.do?bbsId=BBSMSTR_000000000010&nttId=B000000001860Pe2zT3
+# Maintain this calendar annually; unknown years are explicitly marked unverified.
+years:
+  - 2026
+closed_dates:
+  - "2026-01-01"
+  - "2026-02-16"
+  - "2026-02-17"
+  - "2026-02-18"
+  - "2026-03-02"
+  - "2026-05-01"
+  - "2026-05-05"
+  - "2026-05-25"
+  - "2026-06-03"
+  - "2026-08-17"
+  - "2026-09-24"
+  - "2026-09-25"
+  - "2026-10-05"
+  - "2026-10-09"
+  - "2026-12-25"
+  - "2026-12-31"
+# Exceptional close times are conservative until the exchange notice is checked.
+# On CSAT day defer collection by one hour to avoid collecting an unfinished bar.
+close_times:
+  "2026-11-19": "16:30"

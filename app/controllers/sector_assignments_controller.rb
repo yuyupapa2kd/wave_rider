@@ -7,7 +7,7 @@ class SectorAssignmentsController < ApplicationController
       new_sector_name: sector_params[:new_sector_name]
     ).call
 
-    redirect_back fallback_location: root_path, notice: "섹터를 변경했습니다."
+    redirect_back fallback_location: market_overview_path, notice: "섹터를 변경했습니다."
   end
 
   private

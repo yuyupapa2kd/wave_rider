@@ -32,11 +32,30 @@ module GlobalAssets
       }
     end
 
+    def history(symbol, cutoff:)
+      payload = request_chart(symbol, period1: (cutoff - 23.days).to_i, period2: cutoff.to_i, interval: "1d")
+      result = payload.dig("chart", "result", 0)
+      raise "Yahoo chart history missing for #{symbol}" if result.blank?
+
+      begin
+        intraday = request_chart(symbol, period1: (cutoff - 2.days).to_i, period2: cutoff.to_i, interval: "5m").dig("chart", "result", 0)
+        closes = intraday&.dig("indicators", "quote", 0, "close").to_a
+        result["observations"] = intraday.to_h.fetch("timestamp", []).each_with_index.filter_map do |timestamp, index|
+          # A bar's close is available only after the entire five-minute interval.
+          { "timestamp" => timestamp + 300, "price" => closes[index] } if timestamp + 300 <= cutoff.to_i && closes[index]
+        end
+      rescue StandardError => error
+        Rails.logger.info("글로벌자산 장중 자료 없음: #{symbol} #{error.message}")
+      end
+      result["history_window_days"] = 20
+      result
+    end
+
     private
 
-    def request_chart(symbol)
+    def request_chart(symbol, **query)
       uri = URI.join(@base_url, "/v8/finance/chart/#{CGI.escape(symbol)}")
-      uri.query = URI.encode_www_form(range: "5d", interval: "1d")
+      uri.query = URI.encode_www_form(query.presence || { range: "1mo", interval: "1d" })
       request = Net::HTTP::Get.new(uri)
       request["User-Agent"] = "Mozilla/5.0"
       request["Accept"] = "application/json"

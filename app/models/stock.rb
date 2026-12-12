@@ -2,6 +2,8 @@ class Stock < ApplicationRecord
   has_many :sector_assignments, dependent: :destroy
   has_many :snapshot_items, dependent: :destroy
   has_many :leader_selections, dependent: :destroy
+  has_one :technical_chart_dataset, dependent: :destroy
+  has_many :trading_journals, dependent: :restrict_with_error
 
   validates :ticker, presence: true, uniqueness: true
   validates :name, presence: true

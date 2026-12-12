@@ -1,27 +1,13 @@
 class CollectMarketSnapshotJob < ApplicationJob
-  queue_as :default
+  queue_as :market_core
+  retry_on Kiwoom::ApiError, Net::ReadTimeout, Net::OpenTimeout, wait: 2.seconds, attempts: 3
 
-  discard_on StandardError
-
-  def perform(snapshot_type, trade_date = Date.current.to_s)
-    parsed_trade_date = Date.parse(trade_date.to_s)
-    normalized_snapshot_type = snapshot_type.to_s
-
-    MarketSnapshotCollector.new.collect!(
-      trade_date: parsed_trade_date,
-      snapshot_type: normalized_snapshot_type
-    )
-    collect_global_assets(parsed_trade_date, normalized_snapshot_type)
-  end
-
-  private
-
-  def collect_global_assets(trade_date, snapshot_type)
-    GlobalAssetCollector.new.collect!(
-      trade_date: trade_date,
-      snapshot_type: snapshot_type
-    )
-  rescue StandardError => error
-    Rails.logger.warn("글로벌자산 후속 수집 실패: #{error.message}")
+  def perform(snapshot_type, trade_date = nil)
+    date = Date.iso8601(trade_date || (enqueued_at || Time.current).in_time_zone.to_date.iso8601)
+    snapshot = MarketSnapshotCollector.new(client: Kiwoom::Client.new(priority: :critical)).collect!(trade_date: date, snapshot_type: snapshot_type, core_only: true)
+    if snapshot.core_received_at && snapshot.status != "success"
+      EnrichMarketSnapshotJob.perform_later(snapshot.id)
+      BackfillGlobalAssetChartsJob.perform_later(date.iso8601, snapshot_type)
+    end
   end
 end

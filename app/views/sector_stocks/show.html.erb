@@ -1,4 +1,4 @@
-<% content_for :title, "#{@sector.name} - 섹터 전체 종목 - Wave Rider" %>
+<% content_for :title, "#{@sector.name} - 섹터 목록 - 일봉 - Wave Rider" %>
 
 <section class="sector-history-page">
   <div class="page-heading">
@@ -10,7 +10,7 @@
     </div>
 
     <div class="toolbar-actions">
-      <%= link_to "섹터 목록", sector_stocks_path, class: "ghost-button" %>
+      <%= link_to "섹터 목록 - 일봉", sector_stocks_path, class: "ghost-button" %>
       <%= link_to "대시보드", root_path, class: "ghost-button" %>
     </div>
   </div>
@@ -40,7 +40,7 @@
 
           <div class="stock-metrics">
             <span><%= format_ekrw(item.trade_value) %></span>
-            <strong><%= format_percent(item.change_rate) %></strong>
+            <strong class="market-change <%= global_asset_change_class(item.change_rate) %>"><%= format_percent(item.change_rate) %></strong>
           </div>
 
           <div class="stock-chart-frame">

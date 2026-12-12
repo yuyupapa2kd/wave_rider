@@ -22,6 +22,7 @@ module CpbBot
     # in config/environments, which are processed later.
     #
     config.time_zone = "Asia/Seoul"
+    config.active_storage.draw_routes = false
     config.active_job.queue_adapter = :solid_queue
     # config.eager_load_paths << Rails.root.join("extras")
   end

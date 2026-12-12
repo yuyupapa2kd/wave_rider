@@ -29,7 +29,7 @@ class GlobalAssetCollectorTest < ActiveSupport::TestCase
     end
 
     snapshot = GlobalAssetSnapshot.find_by!(trade_date: trade_date, snapshot_type: "intraday", asset_code: "nasdaq")
-    assert_equal "지수", GlobalAssets::Registry.display_groups([ snapshot ]).first.fetch(:label)
+    assert_equal "미국 주요 지수", GlobalAssets::Registry.display_groups([ snapshot ]).first.fetch(:label)
     assert_equal BigDecimal("100"), snapshot.price
     assert_equal BigDecimal("1.5"), snapshot.change_value
     assert_equal BigDecimal("1.5"), snapshot.change_rate
@@ -60,6 +60,25 @@ class GlobalAssetCollectorTest < ActiveSupport::TestCase
       collector.collect!(trade_date: trade_date, snapshot_type: "intraday")
       collector.collect!(trade_date: trade_date, snapshot_type: "closing")
     end
+  end
+
+  test "history failure preserves previously saved source data" do
+    saved = GlobalAssetSnapshot.create!(trade_date: "2026-10-20", snapshot_type: "intraday", asset_code: "nasdaq",
+      category: "indices", category_position: 0, position: 0, name: "나스닥", price: 100,
+      change_value: 0, change_rate: 0, source: "yahoo_chart", source_symbol: "^IXIC",
+      captured_at: Time.current, raw_payload: { "saved" => true })
+    client = Class.new do
+      def quote(_symbol)
+        { price: 999, change_value: 0, change_rate: 0, raw_payload: {} }
+      end
+
+      def history(_symbol, cutoff:)
+        raise "history unavailable"
+      end
+    end.new
+    GlobalAssetCollector.new(client: client).collect!(trade_date: saved.trade_date, snapshot_type: saved.snapshot_type)
+    assert_equal 100, saved.reload.price
+    assert_equal({ "saved" => true }, saved.raw_payload)
   end
 
   test "skips failed asset quotes without raising" do

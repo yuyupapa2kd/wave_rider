@@ -1,0 +1,49 @@
+<% content_for :title, "#{@sector.name} - 섹터 목록 - 주봉 - Wave Rider" %>
+<section class="sector-history-page weekly-sector-page">
+  <div class="page-heading">
+    <div><h1><%= @sector.name %> · 주봉</h1><p>누적 <%= @items.size %>종목 · 주봉 최근 2년 / 일봉 최근 6개월</p></div>
+    <div class="toolbar-actions">
+      <%= link_to "대시보드", root_path, class: "ghost-button" %>
+      <%= link_to "섹터 목록 - 주봉", weekly_sector_stocks_path, class: "ghost-button" %>
+      <%= link_to "일봉 차트", sector_stock_path(@sector), class: "ghost-button" %>
+    </div>
+  </div>
+  <%= render "status" %>
+  <%= form_with url: weekly_sector_stock_path(@sector), method: :get, class: "technical-sort", data: { controller: "autosubmit" } do |form| %>
+    <%= form.label :sort, "종목 정렬" %>
+    <%= form.select :sort, options_for_select(WeeklySectorStocksController::SORTS.map { |key, label| [label, key] }, @sort), {}, data: { action: "change->autosubmit#submit" } %>
+    <%= form.submit "적용", class: "ghost-button" %>
+    <small>자료 부족·갱신 지연 종목은 정렬 마지막에 표시합니다.</small>
+  <% end %>
+  <div class="weekly-stock-grid">
+    <% @items.each do |item| %>
+      <% stock = item.stock; dataset = @datasets[stock.id]; metrics = dataset&.metrics || {} %>
+      <% stale = dataset&.trade_date.nil? || dataset.trade_date < @expected_date || dataset.error_message.present? %>
+      <article class="stock-card weekly-stock-card">
+        <header class="stock-header">
+          <div><h2><%= stock.name %></h2><span class="ticker"><%= stock.ticker %></span><%= button_to "Pick", trading_journals_path, params: { stock_id: stock.id, strategy: "swing" }, class: "journal-pick" %></div>
+          <span class="status-badge <%= stale ? 'status-stale' : 'status-success' %>"><%= dataset&.trade_date || '시세 대기' %></span>
+        </header>
+        <div class="stock-metrics"><span><%= format_ekrw(item.trade_value) %></span><strong class="market-change <%= global_asset_change_class(item.change_rate) %>"><%= format_percent(item.change_rate) %></strong><small>스냅샷 <%= item.market_snapshot.trade_date %></small></div>
+        <div class="technical-metrics">
+          <div><span>확정 20주선 변화율</span><strong><%= technical_value(metrics['weekly_slope']) %></strong></div>
+          <div><span>20일선 이격률</span><strong><%= technical_value(metrics['daily_distance']) %></strong></div>
+          <div><span>거래량 / 직전 10일</span><strong><%= technical_value(metrics['volume_ratio'], suffix: '배', signed: false) %></strong></div>
+        </div>
+        <p class="technical-note">확정 주봉 기준 <%= metrics['weekly_date'] || '자료 부족' %> · Oscillator <%= technical_value(metrics['weekly_oscillator'], suffix: '', signed: true) %></p>
+        <% if stale %><p class="technical-warning"><%= dataset&.error_message.present? ? '갱신 실패 · 이전 정상 시세 표시 중' : '시세 기준일 확인 · 수집 대기 또는 최근 거래 없음' %></p><% end %>
+        <%= render "chart", stock: stock, timeframe: "weekly", visible: true %>
+        <details class="technical-daily-details">
+          <summary>일봉 펼치기 · 20일선 / Slow / Oscillator</summary>
+          <%= render "chart", stock: stock, timeframe: "daily", visible: false %>
+        </details>
+        <footer class="sector-history-stock-footer">
+          <span class="sector-chip">현재 섹터: <%= stock.sector_on(@latest_snapshot.trade_date).name %></span>
+          <span>최근 스냅샷 <%= item.market_snapshot.trade_date %> · <%= item.market_snapshot.snapshot_type_label %></span>
+        </footer>
+      </article>
+    <% end %>
+  </div>
+  <% if @items.empty? %><div class="empty-state"><h2>누적 종목이 없습니다.</h2></div><% end %>
+  <p class="technical-note">차트 제공: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a></p>
+</section>

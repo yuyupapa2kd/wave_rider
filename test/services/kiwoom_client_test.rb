@@ -19,7 +19,7 @@ class KiwoomClientTest < ActiveSupport::TestCase
         pric_tp: "0",
         trde_prica_tp: "0",
         mrkt_open_tp: "0",
-        stex_tp: "3"
+        stex_tp: "1"
       },
       request.fetch(:body)
     )

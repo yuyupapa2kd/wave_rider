@@ -89,33 +89,30 @@ class MarketSnapshotCollectorTest < ActiveSupport::TestCase
     stock = Stock.create!(ticker: "005930", name: "삼성전자")
     snapshot.snapshot_items.create!(stock: stock, trade_value: 1, change_rate: 1, volume: 1, current_price: 1_000)
 
-    assert_raises(Kiwoom::ApiError) do
-      MarketSnapshotCollector.new(client: FailingClient.new).collect!(trade_date: snapshot.trade_date, snapshot_type: snapshot.snapshot_type)
-    end
+    MarketSnapshotCollector.new(client: FailingClient.new).collect!(trade_date: snapshot.trade_date, snapshot_type: snapshot.snapshot_type)
 
     snapshot.reload
-    assert_equal "failed", snapshot.status
+    assert_equal "success", snapshot.status
     assert_equal 1, snapshot.snapshot_items.count
   end
 
-  test "skips candidates with insufficient metric history" do
-    snapshot = MarketSnapshotCollector.new(client: PartialMetricsClient.new).collect!(
-      trade_date: Date.new(2026, 6, 5),
-      snapshot_type: "intraday"
-    )
+  test "retains candidates with insufficient metric history for automatic enrichment" do
+    snapshot = travel_to(Time.zone.local(2026, 6, 5, 14, 30, 5)) do
+      MarketSnapshotCollector.new(client: PartialMetricsClient.new).collect!(trade_date: Date.new(2026, 6, 5), snapshot_type: "intraday")
+    end
 
     tickers = snapshot.snapshot_items.joins(:stock).pluck("stocks.ticker")
 
-    assert_equal "success", snapshot.status
-    assert_equal [ "000002" ], tickers
-    assert_equal 1, snapshot.collection_logs.where(level: "warn", stage: "metrics").count
+    assert_equal "enriching", snapshot.status
+    assert_equal %w[000001 000002], tickers.sort
+    assert_equal 1, snapshot.snapshot_items.where(metrics_state: "pending").count
+    assert_equal 1, snapshot.snapshot_items.where(metrics_state: "complete").count
   end
 
   test "keeps candidates with trade value over 100 billion won or change rate over 10 percent" do
-    snapshot = MarketSnapshotCollector.new(client: TopHundredClient.new).collect!(
-      trade_date: Date.new(2026, 6, 5),
-      snapshot_type: "intraday"
-    )
+    snapshot = travel_to(Time.zone.local(2026, 6, 5, 14, 30, 5)) do
+      MarketSnapshotCollector.new(client: TopHundredClient.new).collect!(trade_date: Date.new(2026, 6, 5), snapshot_type: "intraday")
+    end
 
     tickers = snapshot.snapshot_items.joins(:stock).pluck("stocks.ticker")
 

@@ -1,0 +1,21 @@
+<div class="technical-status" role="status">
+  <div><strong>KRX 정규장 · 수정주가</strong> <span>기준 거래일 <%= @expected_date %></span></div>
+  <div>
+    <span class="sector-chip"><%= technical_run_status(@run) %></span>
+    <% if @run %>
+      <span><%= @run.trade_date %> · 성공 <%= @run.success_count %>/<%= @run.total_count %> · 실패 <%= @run.failure_count %></span>
+      <% if @run.completed_at %><span>처리 <%= l(@run.completed_at, format: "%m/%d %H:%M") %></span><% end %>
+    <% end %>
+  </div>
+  <small>16:00 수집 시작 · 16:30 완료 목표. 실패한 종목은 이전 시세와 기준일을 표시합니다.</small>
+  <% unless TechnicalAnalysis::Calendar.new.known?(@expected_date) %>
+    <p class="technical-warning">올해 거래일 달력을 갱신해야 합니다. 이번 주 주봉은 확정 여부를 확인할 때까지 진행 중으로 표시합니다.</p>
+  <% end %>
+  <details><summary>지표 설정 및 확인 기준</summary>
+    <p>20일·20주 SMA · MACD Oscillator 12·26·9 · Stochastic Slow 12·5·5. 주봉 수치·정렬은 최신 확정 주봉 기준입니다. 거래량 배수는 당일을 제외한 직전 10거래일 평균 대비입니다.</p>
+    <p>주봉: 20주선 우상향·캔들 위치·Oscillator 0선 확인. 일봉: 20일선 근접·Slow 골든크로스·Oscillator 저점 상승 확인.</p>
+    <p>청산 확인: 직전 저점 종가 이탈 / 이격 확대와 큰 거래량을 동반한 긴 꼬리 캔들 3일 연속 또는 장대음봉. 자동 매매 신호는 제공하지 않습니다.</p>
+    <p>지표는 추세를 비교하기 위한 근사값입니다. 계산 초기값과 평활 방식에 따라 키움 HTS와 수치·교차 시점이 다를 수 있습니다.</p>
+  </details>
+  <%= button_to "시세 다시 수집", weekly_chart_collection_path, class: "ghost-button", data: { turbo_confirm: "전체 누적 종목의 수정주가와 지표를 다시 수집할까요? 기존 시세는 수집 성공 후 교체합니다." } %>
+</div>

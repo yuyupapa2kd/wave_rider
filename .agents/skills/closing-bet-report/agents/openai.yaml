@@ -1,0 +1,4 @@
+interface:
+  display_name: "종가베팅 보고서"
+  short_description: "키움 시세 기반 종가베팅 보고서 작성과 다음 거래일 복기"
+  default_prompt: "$closing-bet-report로 오늘 종가베팅 보고서를 작성해줘."

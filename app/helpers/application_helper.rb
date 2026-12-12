@@ -2,8 +2,8 @@ module ApplicationHelper
   SECTOR_PREVIEW_UP_COLORS = %w[#fee2e2 #fecaca #fca5a5 #f87171 #ef4444 #dc2626].freeze
   SECTOR_PREVIEW_DOWN_COLORS = %w[#dbeafe #bfdbfe #93c5fd #60a5fa #3b82f6 #2563eb].freeze
   SECTOR_PREVIEW_NEUTRAL_COLOR = "#7b8790"
-  SECTOR_PREVIEW_CHANGE_UP_COLOR = "#dc2626"
-  SECTOR_PREVIEW_CHANGE_DOWN_COLOR = "#2563eb"
+  SECTOR_PREVIEW_CHANGE_UP_COLOR = "#ff7b87"
+  SECTOR_PREVIEW_CHANGE_DOWN_COLOR = "#78a9ff"
 
   def format_ekrw(value)
     number = value.to_i / 100_000_000.0
@@ -13,7 +13,7 @@ module ApplicationHelper
   end
 
   def format_percent(value)
-    "#{number_with_precision(value, precision: 2)}%"
+    "#{'+' if value.to_d.positive?}#{number_with_precision(value, precision: 2)}%"
   end
 
   def format_signed_number(value)
@@ -47,7 +47,8 @@ module ApplicationHelper
       "collecting" => "수집중",
       "success" => "성공",
       "failed" => "실패",
-      "skipped" => "비거래일"
+      "skipped" => "비거래일",
+      "enriching" => "보완 중", "partial" => "일부 누락", "missed" => "복원 불가"
     }.fetch(snapshot.status, snapshot.status)
   end
 

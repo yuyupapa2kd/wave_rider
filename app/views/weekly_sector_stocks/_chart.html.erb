@@ -1,0 +1,14 @@
+<div class="technical-chart-wrapper"
+     data-controller="technical-chart"
+     data-technical-chart-url-value="<%= technical_stock_chart_path(stock, timeframe: timeframe) %>"
+     data-technical-chart-timeframe-value="<%= timeframe %>">
+  <div class="technical-chart-heading">
+    <strong><%= timeframe == 'weekly' ? '주봉 · 20주선' : '일봉 · 20일선' %></strong>
+    <% if timeframe == 'weekly' %><small><span class="pending-candle-key">■</span> 진행 중: 상승 보라 / 하락 청록</small><% end %>
+    <button type="button" class="ghost-button" data-action="technical-chart#reset">최근 구간</button>
+  </div>
+  <p class="technical-note" data-technical-chart-target="status" aria-live="polite"><%= visible ? '화면에 보이면 차트를 불러옵니다.' : '펼치면 일봉을 불러옵니다.' %></p>
+  <div class="technical-chart" data-technical-chart-target="canvas" role="img" aria-label="<%= stock.name %> <%= timeframe == 'weekly' ? '주봉·거래량·MACD Oscillator' : '일봉·거래량·Stochastic Slow·MACD Oscillator' %>"></div>
+  <output class="technical-chart-readout" data-technical-chart-target="readout">차트를 누르거나 마우스를 올려 값을 확인하세요.</output>
+  <button type="button" class="ghost-button" data-action="technical-chart#retry" data-technical-chart-target="retry" hidden>차트 다시 불러오기</button>
+</div>

@@ -1,0 +1,22 @@
+<article class="journal-entry" id="entry-<%= entry.id %>">
+  <h3><%= journal_entry_label(entry) %> <small><%= entry.executed? ? '거래 기록' : '초안' %></small></h3>
+  <%= form_with model: entry, namespace: "entry_#{entry.id}", class: "journal-entry-form" do |form| %>
+    <%= form.hidden_field :lock_version %>
+    <div class="journal-fields"><label>거래 날짜 <%= form.date_field :trade_date, required: true %></label><label>거래 시각 (선택) <%= form.time_field :trade_time %></label></div>
+    <div data-controller="journal-chart-status" data-journal-chart-status-url-value="<%= journal_entry_charts_path(entry) %>">
+      <%= render "charts", entry: entry %>
+    </div>
+    <% if entry.side == 'buy' %>
+      <div class="journal-checklist"><% TradingJournal::CHECKLISTS.fetch(@journal.strategy).each_with_index do |text, i| %>
+        <% item = entry.checklist.fetch(i.to_s, {}) %>
+        <div class="journal-check-row"><label><%= hidden_field_tag "checklist[#{i}][checked]", '0' %><%= check_box_tag "checklist[#{i}][checked]", '1', item['checked'], id: "entry_#{entry.id}_check_#{i}" %><%= text %></label><%= text_area_tag "checklist[#{i}][note]", item['note'], rows: 2, id: "entry_#{entry.id}_note_#{i}", aria: { label: "#{text} 세부내용" }, placeholder: "세부내용" %></div>
+      <% end %></div>
+    <% end %>
+    <div class="journal-fields"><label><%= entry.side == 'buy' ? '매수' : '매도' %> 가격 (원) <%= form.number_field :price, min: '0.0001', step: '0.0001', inputmode: 'decimal' %></label><label>수량 (주) <%= form.number_field :quantity, min: 1, step: 1, inputmode: 'numeric' %></label></div>
+    <% if entry.side == 'sell' %><label>매도 이유 <%= form.text_area :reason, rows: 3 %></label><label>피드백 <%= form.text_area :feedback, rows: 4 %></label><% end %>
+    <label>HTS·MTS 캡처 추가 (PNG/JPEG/WebP, 파일당 10MB) <%= form.file_field :images, multiple: true, accept: 'image/png,image/jpeg,image/webp' %></label>
+    <%= form.submit entry.executed? ? '저장' : '초안 / 거래 저장', class: 'primary-button' %>
+  <% end %>
+  <div class="journal-entry-actions"><%= button_to "차트 생성 / 재시도", journal_entry_charts_path(entry), class: 'ghost-button' %><%= button_to "기록 삭제", journal_entry_path(entry), method: :delete, class: 'ghost-button', data: { turbo_confirm: '해당 거래와 차트·첨부를 삭제할까요? 잔량에 문제가 생기면 삭제할 수 없습니다.' } %></div>
+  <div class="journal-attachments"><% entry.images.each do |image| %><figure><a href="<%= journal_image_path(image) %>" target="_blank" rel="noopener"><%= image_tag journal_image_path(image), alt: '추가 첨부 캡처', loading: 'lazy' %></a><%= button_to "첨부 삭제", journal_entry_image_path(entry_id: entry.id, id: image.id), method: :delete, class: 'ghost-button', data: { turbo_confirm: '첨부 이미지를 삭제할까요?' } %></figure><% end %></div>
+</article>

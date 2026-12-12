@@ -32,6 +32,9 @@
     </header>
 
     <main class="page">
+      <% if (message = collection_health_message) %>
+        <aside class="collection-health-banner" role="status"><%= message %> <%= link_to "수집 상태", collection_status_path %></aside>
+      <% end %>
       <% if notice.present? %>
         <p class="flash notice"><%= notice %></p>
       <% end %>

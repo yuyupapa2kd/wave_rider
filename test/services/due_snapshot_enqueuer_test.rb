@@ -1,48 +1,48 @@
 require "test_helper"
 
 class DueSnapshotEnqueuerTest < ActiveSupport::TestCase
-  test "enqueues missing intraday snapshot after intraday due time" do
-    now = Time.zone.local(2026, 6, 12, 14, 35)
-
-    assert_difference -> { MarketSnapshot.where(trade_date: now.to_date, snapshot_type: "intraday").count }, 1 do
-      assert_difference -> { SolidQueue::Job.where(class_name: "CollectMarketSnapshotJob").count }, 1 do
-        DueSnapshotEnqueuer.new(now: now).enqueue_due!
+  test "plans and schedules capture before the window without browser traffic" do
+    travel_to Time.zone.local(2026, 6, 12, 8) do
+      assert_difference -> { MarketSnapshot.count }, 4 do
+        DueSnapshotEnqueuer.new.enqueue_due!
       end
-    end
-
-    snapshot = MarketSnapshot.find_by!(trade_date: now.to_date, snapshot_type: "intraday")
-    assert_equal "collecting", snapshot.status
-  end
-
-  test "does not enqueue duplicate snapshots" do
-    now = Time.zone.local(2026, 6, 12, 14, 35)
-    MarketSnapshot.create!(trade_date: now.to_date, snapshot_type: "intraday", status: "success")
-
-    assert_no_difference -> { MarketSnapshot.count } do
+      snapshot = MarketSnapshot.find_by!(trade_date: Date.current, snapshot_type: "intraday")
+      assert_equal "pending", snapshot.status
+      assert_equal Time.zone.local(2026, 6, 12, 14, 31), snapshot.capture_deadline
+      assert SolidQueue::Job.where(class_name: "CollectMarketSnapshotJob", scheduled_at: snapshot.scheduled_at).exists?
       assert_no_difference -> { SolidQueue::Job.where(class_name: "CollectMarketSnapshotJob").count } do
-        DueSnapshotEnqueuer.new(now: now).enqueue_due!
+        DueSnapshotEnqueuer.new.enqueue_due!
       end
     end
   end
 
-  test "does not enqueue intraday snapshot before intraday due time" do
-    now = Time.zone.local(2026, 6, 12, 14, 29)
-
-    assert_no_difference -> { MarketSnapshot.where(trade_date: now.to_date, snapshot_type: "intraday").count } do
-      assert_no_difference -> { SolidQueue::Job.where(class_name: "CollectMarketSnapshotJob").count } do
-        DueSnapshotEnqueuer.new(now: now).enqueue_due!
-      end
+  test "missed intraday window does not enqueue replacement prices" do
+    travel_to Time.zone.local(2026, 6, 12, 14, 31) do
+      DueSnapshotEnqueuer.new.enqueue_due!
+      snapshot = MarketSnapshot.find_by!(trade_date: Date.current, snapshot_type: "intraday")
+      assert_equal "missed", snapshot.status
+      assert_nil snapshot.core_received_at
+      assert_not SolidQueue::Job.where(class_name: "CollectMarketSnapshotJob").any? { |j| j.arguments["arguments"] == [ "intraday", Date.current.iso8601 ] }
     end
   end
 
-  test "enqueues both snapshots after closing due time" do
-    now = Time.zone.local(2026, 6, 12, 16, 5)
-
-    assert_difference -> { MarketSnapshot.count }, 2 do
-      DueSnapshotEnqueuer.new(now: now).enqueue_due!
+  test "existing successful legacy records are preserved" do
+    date = Date.new(2026, 6, 12)
+    snapshot = MarketSnapshot.create!(trade_date: date, snapshot_type: "closing", status: "success")
+    stock = Stock.create!(ticker: "005930", name: "삼성전자")
+    snapshot.snapshot_items.create!(stock: stock, trade_value: 1, change_rate: 1, volume: 1, current_price: 1)
+    travel_to Time.zone.local(2026, 6, 12, 18) do
+      DueSnapshotEnqueuer.new.enqueue_due!
     end
+    assert_equal 0, snapshot.reload.automation_version
+    assert_equal "success", snapshot.status
+    assert_equal 1, snapshot.snapshot_items.count
+  end
 
-    assert MarketSnapshot.exists?(trade_date: now.to_date, snapshot_type: "intraday")
-    assert MarketSnapshot.exists?(trade_date: now.to_date, snapshot_type: "closing")
+  test "known holidays are skipped" do
+    travel_to Time.zone.local(2026, 6, 13, 14, 30) do
+      DueSnapshotEnqueuer.new.enqueue_due!
+      assert MarketSnapshot.where(trade_date: Date.current).all? { |s| s.status == "skipped" }
+    end
   end
 end

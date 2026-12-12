@@ -1,20 +1,12 @@
 class CollectionsController < ApplicationController
+  # Retained for old bookmarks: requests can reconcile, never replace stored prices.
   def create
-    trade_date = Date.parse(collection_params.fetch(:trade_date))
-    snapshot_type = collection_params.fetch(:snapshot_type)
-
-    snapshot = MarketSnapshot.find_or_create_by!(trade_date: trade_date, snapshot_type: snapshot_type)
-    snapshot.update!(status: "collecting", started_at: Time.current, failure_message: nil)
-    CollectMarketSnapshotJob.perform_later(snapshot_type, trade_date.to_s)
-
-    redirect_to root_path(trade_date: trade_date, snapshot_type: snapshot_type), notice: "수집을 시작했습니다. 잠시 후 새로고침해 주세요."
-  rescue ArgumentError
-    redirect_to root_path, alert: "거래일이 올바르지 않습니다."
-  end
-
-  private
-
-  def collection_params
-    params.permit(:trade_date, :snapshot_type)
+    date = Date.iso8601(params.fetch(:trade_date))
+    kind = params.fetch(:snapshot_type)
+    raise ArgumentError unless MarketSnapshot::SNAPSHOT_TYPES.key?(kind)
+    ReconcileCollectionsJob.perform_later
+    redirect_to market_overview_path(trade_date: date, snapshot_type: kind), notice: "자동 수집 상태를 점검합니다. 기존 시세는 변경하지 않습니다."
+  rescue ArgumentError, KeyError
+    redirect_to market_overview_path, alert: "거래일과 스냅샷을 확인해 주세요."
   end
 end

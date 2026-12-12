@@ -1,6 +1,7 @@
 require "net/http"
 require "json"
 require "bigdecimal/util"
+require "digest"
 
 module Kiwoom
   class Client
@@ -13,8 +14,10 @@ module Kiwoom
       app_key: ENV.fetch("KIWOOM_APP_KEY", nil),
       secret_key: ENV.fetch("KIWOOM_SECRET_KEY", nil),
       base_url: ENV.fetch("KIWOOM_API_BASE_URL", REAL_BASE_URL),
-      request_delay: ENV.fetch("KIWOOM_REQUEST_DELAY", "0.2").to_f
+      request_delay: ENV.fetch("KIWOOM_REQUEST_DELAY", "0.2").to_f,
+      priority: :background
     )
+      @priority = priority
       @app_key = app_key
       @secret_key = secret_key
       @base_url = base_url
@@ -41,7 +44,7 @@ module Kiwoom
         pric_tp: "0",
         trde_prica_tp: "0",
         mrkt_open_tp: "0",
-        stex_tp: "3"
+        stex_tp: "1"
       }
 
       response = post("/api/dostk/rkinfo", "ka10030", body)
@@ -87,6 +90,7 @@ module Kiwoom
     end
 
     def post(endpoint, api_id, body, cont_yn: "N", next_key: "", refreshed: false)
+      priority_pause!
       ensure_token!
       throttle!
 
@@ -103,6 +107,7 @@ module Kiwoom
       verify_response!(response, endpoint: endpoint, api_id: api_id)
     rescue ApiError => error
       if token_expired_error?(error) && !refreshed
+        invalidate_token!
         @token = nil
         @token_expires_at = nil
         return post(endpoint, api_id, body, cont_yn: cont_yn, next_key: next_key, refreshed: true)
@@ -118,15 +123,50 @@ module Kiwoom
 
       raise ApiError.new("키움 API 키가 설정되지 않았습니다", endpoint: TOKEN_PATH) if @app_key.blank? || @secret_key.blank?
 
-      response = request_json(
-        TOKEN_PATH,
-        { grant_type: "client_credentials", appkey: @app_key, secretkey: @secret_key },
-        headers: {}
-      )
-      verify_response!(response, endpoint: TOKEN_PATH)
+      File.open(token_path, File::RDWR | File::CREAT, 0o600) do |file|
+        file.flock(File::LOCK_EX)
+        saved = JSON.parse(file.read.presence || "{}") rescue {}
+        expiry = Time.iso8601(saved["expires_at"].to_s) rescue nil
+        if expiry && expiry > 1.minute.from_now
+          @token = saved["token"]
+          @token_expires_at = expiry
+          return if @token.present?
+        end
+        throttle!
+        response = request_json(TOKEN_PATH,
+          { grant_type: "client_credentials", appkey: @app_key, secretkey: @secret_key }, headers: {})
+        verify_response!(response, endpoint: TOKEN_PATH)
+        @token = response.fetch("token")
+        @token_expires_at = parse_token_expiry(response["expires_dt"])
+        file.rewind
+        file.truncate(0)
+        file.write(JSON.generate(token: @token, expires_at: @token_expires_at.iso8601))
+        file.flush
+      end
+    end
 
-      @token = response.fetch("token")
-      @token_expires_at = parse_token_expiry(response["expires_dt"])
+    def token_path
+      digest = Digest::SHA256.hexdigest("#{Rails.env}/#{@base_url}/#{@app_key}")[0, 24]
+      Rails.root.join("tmp", "kiwoom-token-#{digest}.json")
+    end
+
+    def invalidate_token!
+      File.open(token_path, File::RDWR | File::CREAT, 0o600) do |file|
+        file.flock(File::LOCK_EX)
+        saved = JSON.parse(file.read.presence || "{}") rescue {}
+        file.truncate(0) if saved["token"] == @token
+      end
+    end
+
+    def priority_pause!
+      return if @priority == :critical || Rails.env.test?
+      loop do
+        now = Time.current
+        start = now.change(hour: 14, min: 29, sec: 45)
+        finish = now.change(hour: 14, min: 31, sec: 0)
+        break unless now >= start && now < finish
+        sleep [ finish - now, 1 ].min
+      end
     end
 
     def request_json(endpoint, body, headers:)
@@ -138,6 +178,8 @@ module Kiwoom
 
       http = Net::HTTP.new(uri.host, uri.port)
       http.use_ssl = uri.scheme == "https"
+      http.open_timeout = 5
+      http.read_timeout = 20
       response = http.request(request)
       @last_response_headers = response.each_header.to_h
 
@@ -171,16 +213,26 @@ module Kiwoom
     end
 
     def token_expired_error?(error)
-      error.response_code.in?([ 401, 403 ])
+      error.response_code.in?([ 401, 403 ]) || error.message.match?(/토큰.*(만료|유효)|token.*expir/i)
     end
 
     def throttle!
-      return if @request_delay <= 0 || @last_request_at.nil?
+      priority_pause!
+      return if @request_delay <= 0
 
-      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - @last_request_at
-      sleep(@request_delay - elapsed) if elapsed < @request_delay
-    ensure
-      @last_request_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      # Dashboard and closing-bet jobs share the same app key and API quota.
+      File.open(Rails.root.join("tmp", "kiwoom-rate-limit"), "a+") do |file|
+        file.flock(File::LOCK_EX)
+        file.rewind
+        last = file.read.to_f
+        now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        elapsed = now - last
+        sleep([ @request_delay, 0.25 ].max - elapsed) if elapsed >= 0 && elapsed < [ @request_delay, 0.25 ].max
+        file.rewind
+        file.truncate(0)
+        file.write(Process.clock_gettime(Process::CLOCK_MONOTONIC).to_s)
+        file.flush
+      end
     end
 
     def normalize_candidate(row)

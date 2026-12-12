@@ -1,0 +1,55 @@
+<% content_for :title, "글로벌 시황 - Wave Rider" %>
+<section class="dashboard">
+  <div class="page-heading">
+    <h1>글로벌 시황</h1>
+    <%= link_to "오늘의 시황", market_overview_path(trade_date: @trade_date, snapshot_type: @snapshot_type), class: "ghost-button" %>
+  </div>
+  <div class="toolbar">
+    <%= form_with url: global_market_path, method: :get, class: "toolbar-form", data: { controller: "autosubmit" } do |form| %>
+      <label>
+        거래일
+        <%= form.select :trade_date,
+                        options_for_select((@available_dates + [ @trade_date ]).compact.uniq.sort.reverse, @trade_date),
+                        {},
+                        data: { action: "autosubmit#submit" } %>
+      </label>
+
+      <label>
+        스냅샷
+        <%= form.select :snapshot_type,
+                        options_for_select(MarketSnapshot::SNAPSHOT_TYPES.map { |key, label| [ label, key ] }, @snapshot_type),
+                        {},
+                        data: { action: "autosubmit#submit" } %>
+      </label>
+
+      <%= form.submit "조회", class: "ghost-button" %>
+    <% end %>
+  </div>
+  <section class="global-assets" aria-label="글로벌자산">
+    <p class="muted">스냅샷 기준 최근 20일 · 자산별 독립 가격 축 · 원자재는 선물 시세</p>
+    <% if @global_history_pending %><p class="muted">기존 스냅샷의 20일 자료를 보완 중입니다. 잠시 후 다시 조회해 주세요.</p><% end %>
+    <div class="global-price-groups">
+      <% @global_asset_groups.each do |group| %>
+        <section class="global-asset-category">
+          <h2><%= group.fetch(:label) %></h2>
+          <div class="global-price-assets">
+            <% group.fetch(:assets).each do |asset| %>
+              <% history = GlobalAssets::PriceHistory.new(asset[:snapshot]).call %>
+              <% latest = history[:points].last %>
+              <article class="global-price-asset" data-controller="asset-price-chart" data-asset-price-chart-points-value="<%= history[:points].to_json %>">
+                <h3><%= asset[:name] %></h3>
+                <% if latest %>
+                  <strong><%= number_with_precision(latest[:value], precision: 4, strip_insignificant_zeros: true, delimiter: ",") %></strong>
+                  <small><%= { "usd_krw" => "원 / 1달러", "eur_usd" => "달러 / 1유로", "usd_jpy" => "엔 / 1달러" }[asset[:code]] || (asset[:symbol].start_with?("^") ? "pt" : history[:currency]) %></small>
+                  <div class="global-price-canvas" data-asset-price-chart-target="canvas" aria-label="<%= asset[:name] %> 최근 20일 가격 차트"></div>
+                <% else %>
+                  <p class="global-assets-empty"><%= history[:status] %></p>
+                <% end %>
+              </article>
+            <% end %>
+          </div>
+        </section>
+      <% end %>
+    </div>
+  </section>
+</section>

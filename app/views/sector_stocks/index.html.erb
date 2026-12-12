@@ -1,15 +1,16 @@
-<% content_for :title, "섹터 전체 종목 - Wave Rider" %>
+<% content_for :title, "섹터 목록 - 일봉 - Wave Rider" %>
 
 <section class="sector-history-page">
   <div class="page-heading">
     <div>
-      <h1>섹터 전체 종목</h1>
+      <h1>섹터 목록 - 일봉</h1>
       <% if @latest_snapshot.present? %>
         <p><%= @latest_snapshot.display_name %> 기준</p>
       <% end %>
     </div>
 
     <div class="toolbar-actions">
+      <%= link_to "섹터 목록 - 주봉", weekly_sector_stocks_path, class: "ghost-button" %>
       <%= link_to "대시보드", root_path, class: "ghost-button" %>
     </div>
   </div>
@@ -32,7 +33,7 @@
           <div class="sector-history-card-metrics">
             <span>최근 <%= summary.latest_stock_count %>종목</span>
             <strong><%= format_ekrw(summary.latest_total_trade_value) %></strong>
-            <em><%= format_percent(summary.latest_weighted_change_rate) %></em>
+            <em class="market-change <%= global_asset_change_class(summary.latest_weighted_change_rate) %>"><%= format_percent(summary.latest_weighted_change_rate) %></em>
           </div>
         <% end %>
       <% end %>

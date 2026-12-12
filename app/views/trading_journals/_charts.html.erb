@@ -1,0 +1,12 @@
+    <div class="journal-snapshots" data-chart-pending="<%= entry.journal_chart_snapshots.any? { |snapshot| snapshot.status == 'pending' } %>">
+      <% snapshots = entry.journal_chart_snapshots.sort_by { |snapshot| [snapshot.trade_date, snapshot.created_at] } %>
+      <% if snapshots.empty? %><p class="technical-note">저장 후 해당 날짜의 차트를 준비합니다.</p><% end %>
+      <% snapshots.each do |snapshot| %>
+        <details <%= 'open' if snapshot == snapshots.last %> class="journal-chart-version"><summary><%= snapshot.trade_date %> · <%= JournalChartSnapshot::KINDS.fetch(snapshot.kind) %> · <%= { 'pending' => '차트 준비 중', 'ready' => '보관 완료', 'failed' => '생성 실패' }.fetch(snapshot.status) %></summary>
+          <% if snapshot.status == 'ready' %>
+            <% if snapshot.captured_at %><p class="technical-note">보관 시각 <%= snapshot.captured_at.in_time_zone.strftime('%Y-%m-%d %H:%M') %></p><% end %>
+            <% [snapshot.weekly_image, snapshot.daily_image].each_with_index do |image, index| %><% if image.attached? %><a href="<%= journal_image_path(image.attachment) %>" target="_blank" rel="noopener"><%= image_tag journal_image_path(image.attachment), alt: "#{snapshot.trade_date} #{index.zero? ? '주봉' : '일봉'} 고정 차트", loading: "lazy", class: "journal-chart-image" %></a><% end %><% end %>
+          <% elsif snapshot.status == 'failed' %><p class="technical-warning"><%= snapshot.error_message %></p><% end %>
+        </details>
+      <% end %>
+    </div>

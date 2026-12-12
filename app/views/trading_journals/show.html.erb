@@ -1,0 +1,30 @@
+<% content_for :title, "#{@journal.stock.name} 매매일지 - Wave Rider" %>
+<section class="trading-journal">
+  <div class="page-heading"><div><h1><%= @journal.stock.name %> <small><%= @journal.stock.ticker %></small></h1><span class="journal-block <%= @journal.strategy %>"><%= @journal.strategy_label %></span> <span class="sector-chip"><%= journal_status_label(@journal.status) %></span></div><div class="toolbar-actions"><%= link_to "달력", trading_journals_path(month: @journal.review_date.strftime("%Y-%m")), class: "ghost-button" %><%= link_to "대시보드", root_path, class: "ghost-button" %></div></div>
+  <div class="journal-summary">
+    <div><span>보유 평균 매수가</span><strong><%= @accounting.remaining.positive? ? "#{journal_money(@accounting.average_price)}원" : '보유 없음' %></strong></div>
+    <div><span>잔량</span><strong><%= @accounting.remaining %>주</strong></div>
+    <div><span>실현손익</span><strong><%= journal_money(@accounting.realized_profit) %>원</strong></div>
+    <div><span>실현수익률</span><strong><%= @accounting.return_rate ? "#{journal_money(@accounting.return_rate)}%" : '매도 없음' %></strong></div>
+  </div><p class="technical-note">이동평균 원가 기준 · 수수료·세금 제외 · 같은 날은 표시된 거래 순서로 계산합니다.</p>
+  <% if @journal.status == 'draft' %>
+    <%= form_with model: @journal, class: "journal-review-date" do |form| %><label>달력의 검토 날짜 <%= form.date_field :review_date, name: :review_date, value: @journal.review_date, required: true %></label><%= form.submit "검토 날짜 저장", class: "ghost-button" %><% end %>
+  <% end %>
+  <details class="journal-order"><summary>거래 순서 확인 · 수정</summary><p>거래 시각은 선택 사항입니다. 시각 입력 시 같은 날의 시각 순서로 배치하며, 생략하면 입력 순서를 사용합니다. 아래 버튼으로 같은 날의 계산 순서를 직접 조정할 수 있습니다.</p>
+    <% @entries.each do |entry| %><div class="journal-order-row"><span><%= entry.trade_date %> <%= entry.trade_time %> · <%= journal_entry_label(entry) %> · <%= entry.executed? ? "#{entry.quantity}주" : '초안' %></span><%= button_to "↑", move_journal_entry_path(entry), params: { direction: "up" }, class: "ghost-button", aria: { label: "거래 순서 위로" } %><%= button_to "↓", move_journal_entry_path(entry), params: { direction: "down" }, class: "ghost-button", aria: { label: "거래 순서 아래로" } %></div><% end %>
+  </details>
+  <div class="journal-columns">
+    <section class="journal-side"><h2>매수</h2>
+      <% @entries.select { |entry| entry.side == 'buy' }.each do |entry| %><%= render "entry", entry: entry %><% end %>
+      <% if @journal.status != 'completed' && (@journal.strategy == 'swing' || @entries.none? { |entry| entry.side == 'buy' }) %>
+        <div class="journal-add"><%= button_to "＋ 매수 추가", trading_journal_journal_entries_path(@journal), params: { side: "buy" }, class: "ghost-button" %></div>
+      <% end %>
+    </section>
+    <section class="journal-side"><h2>매도</h2>
+      <% @entries.select { |entry| entry.side == 'sell' }.each do |entry| %><%= render "entry", entry: entry %><% end %>
+      <% if @accounting.remaining.positive? || @journal.status == 'draft' %>
+        <div class="journal-add <%= 'journal-first-sale' if @entries.none? { |entry| entry.side == 'sell' } %>"><%= button_to "＋", trading_journal_journal_entries_path(@journal), params: { side: "sell" }, class: "journal-plus", aria: { label: "매도 기록 추가" } %></div>
+      <% end %>
+    </section>
+  </div>
+</section>

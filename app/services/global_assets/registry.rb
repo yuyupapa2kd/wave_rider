@@ -9,7 +9,7 @@ module GlobalAssets
           { code: "dow_jones", name: "다우존스", symbol: "^DJI" },
           { code: "sp500", name: "S&P500", symbol: "^GSPC" },
           { code: "kospi", name: "코스피", symbol: "^KS11" },
-          { code: "kospi200_futures", name: "코스피200 선물", symbol: "^KS200" },
+          { code: "kosdaq", name: "코스닥", symbol: "^KQ11" },
           { code: "philly_sox", name: "필라델피아 반도체", symbol: "^SOX" }
         ]
       },
@@ -31,7 +31,6 @@ module GlobalAssets
         assets: [
           { code: "usd_krw", name: "원/달러", symbol: "KRW=X" },
           { code: "eur_usd", name: "유로/달러", symbol: "EURUSD=X" },
-          { code: "gbp_usd", name: "파운드/달러", symbol: "GBPUSD=X" },
           { code: "usd_jpy", name: "엔/달러", symbol: "JPY=X" }
         ]
       },
@@ -62,19 +61,22 @@ module GlobalAssets
       end
     end
 
+    CHART_GROUPS = [
+      [ "미국 주요 지수", %w[nasdaq dow_jones sp500] ],
+      [ "국내 지수", %w[kospi kosdaq] ],
+      [ "귀금속", %w[gold silver] ],
+      [ "에너지", %w[wti natural_gas] ],
+      [ "구리·곡물", %w[copper us_corn] ],
+      [ "외환", %w[usd_krw eur_usd usd_jpy] ],
+      [ "가상화폐", %w[bitcoin ethereum xrp] ],
+      [ "필라델피아 반도체", %w[philly_sox] ]
+    ].freeze
+
     def display_groups(records)
       records_by_code = records.index_by(&:asset_code)
-
-      CATEGORIES.map do |category|
-        snapshots = category.fetch(:assets).filter_map do |asset|
-          records_by_code[asset.fetch(:code)]
-        end
-
-        {
-          key: category.fetch(:key),
-          label: category.fetch(:label),
-          snapshots: snapshots
-        }
+      CHART_GROUPS.map do |label, codes|
+        { label: label, snapshots: codes.filter_map { |code| records_by_code[code] },
+          assets: codes.map { |code| assets.find { |asset| asset[:code] == code }.merge(snapshot: records_by_code[code]) } }
       end
     end
   end
