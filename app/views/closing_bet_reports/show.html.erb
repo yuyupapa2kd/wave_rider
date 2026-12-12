@@ -1,0 +1,118 @@
+<% content_for(:title, "종가배팅 후보 #{@date}") %>
+<section class="cb-page">
+  <header class="page-heading">
+    <div>
+      <h1>종가배팅 후보 <%= @date %><%= " · 미리보기" if @preview %></h1>
+      <% if @packet && @packet["status"] != "holiday" %>
+        <p>
+          판단 시각 <%= Time.iso8601(@packet["decision_time"]).strftime("%H:%M") %> · 자료 기준일 <%= @packet["data_date"] %> ·
+          정식 <%= @packet.dig("counts", "formal") %> · 관찰 <%= @packet.dig("counts", "watch") %> · <%= @packet["checklist_version"] %>
+        </p>
+      <% end %>
+    </div>
+    <%= link_to "대시보드", root_path, class: "ghost-button" %>
+  </header>
+
+  <% if @packet.nil? %>
+    <div class="empty-state"><p>이 날짜의 판정 자료가 없습니다.</p></div>
+  <% elsif @packet["status"] == "holiday" %>
+    <div class="empty-state"><p>KRX 비거래일입니다.</p></div>
+  <% elsif @stocks.empty? %>
+    <div class="empty-state"><p>조건에 맞는 후보가 없습니다.</p></div>
+  <% else %>
+    <p class="technical-note cb-basis">
+      <% @packet.fetch("indices", []).each do |index| %>
+        <%= index["name"] %> <span class="market-change <%= cb_change_class(index["change_pct"]) %>"><%= cb_pct(index["change_pct"], 2) %></span> ·
+      <% end %>
+      거래대금은 통합(KRX+NXT), 캔들은 KRX 정규장 일봉
+    </p>
+    <div class="cb-grid">
+      <% @stocks.each do |stock| %>
+        <% m = stock.fetch("metrics", {}) %>
+        <% c = stock.fetch("checks", {}) %>
+        <% flows = m["flows"] %>
+        <article class="stock-card cb-card <%= stock["grade"] == "정식후보" ? "is-formal" : "is-watch" %>" data-cb-card="<%= stock["ticker"] %>" data-cb-name="<%= stock["name"] %>">
+          <header class="stock-header">
+            <div>
+              <h3><%= stock["name"] %></h3>
+              <span class="ticker"><%= stock["ticker"] %> · <%= stock["market"] %> · 통합 거래대금 <%= stock["rank"] %>위</span>
+            </div>
+            <span class="cb-grade"><%= stock["grade"] %> · 보조 <%= stock["score"] %>/4</span>
+          </header>
+
+          <div class="stock-metrics">
+            <span><%= number_with_delimiter(stock["trade_value_eok"].to_f.round) %>억 · 20일 평균의 <%= m["value_ratio"] %>배</span>
+            <strong class="market-change <%= cb_change_class(m["change_pct"]) %>"><%= cb_pct(m["change_pct"], 2) %></strong>
+          </div>
+
+          <div class="cb-chart"><%= cb_chart(stock) %></div>
+
+          <table class="cb-checks">
+            <thead><tr><th>#</th><th>항목</th><th>값</th><th>판정</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>1</td><td>전고점 부근 장대양봉</td>
+                <td>몸통 <%= cb_pct(m["body_pct"]) %> · 등락 <%= cb_pct(m["change_pct"]) %> · 120일 고점(<%= number_with_delimiter(m["prior_high"].to_f.round) %>) 대비 <%= (m["prior_high_ratio"].to_f * 100).round(1) %>%</td>
+                <td><%= cb_mark(c["c1"]) %></td>
+              </tr>
+              <tr>
+                <td>2</td><td>거래대금 폭발</td>
+                <td><%= number_with_delimiter(m["today_value_eok"].to_f.round) %>억 ÷ 20일 평균 <%= number_with_delimiter(m["value_avg_eok"].to_f.round) %>억 = <%= m["value_ratio"] %>배</td>
+                <td><%= cb_mark(c["c2"]) %></td>
+              </tr>
+              <tr>
+                <td>3</td><td>위꼬리</td>
+                <td>비율 <%= m["upper_wick_ratio"] %> · 고가 대비 <%= cb_pct(m["from_high_pct"]) %></td>
+                <td><%= cb_mark(c["c3"]) %></td>
+              </tr>
+              <tr>
+                <td>4</td><td>테마</td>
+                <td><%= stock["sector"].presence || "미지정" %> (기입만, 채점 안 함)</td>
+                <td><span class="cb-unknown">—</span></td>
+              </tr>
+              <tr>
+                <td>5</td><td>기간·가격 조정</td>
+                <td>고점 후 <%= m["days_since_high"] %>거래일 · 최저 <%= cb_pct(m["drawdown_pct"]) %></td>
+                <td><%= cb_mark(c["c5"]) %></td>
+              </tr>
+              <tr>
+                <td>6</td><td>외인·기관·연기금</td>
+                <td><%= cb_flow_line(flows) %></td>
+                <td><%= cb_mark(c["c6"]) %></td>
+              </tr>
+              <tr>
+                <td>7</td><td>지수 상승</td>
+                <td><%= stock["market"] %> <%= cb_pct(stock["index_change_pct"], 2) %></td>
+                <td><%= cb_mark(c["c7"]) %></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <% if flows %>
+            <div class="metric-table-wrap">
+              <table class="metric-table cb-flows">
+                <thead><tr><th>일자</th><th>외인</th><th>기관</th><th>연기금</th><th>개인</th></tr></thead>
+                <tbody>
+                  <% flows["rows"].each do |row| %>
+                    <tr>
+                      <td><%= row["date"][5..].tr("-", "/") %></td>
+                      <% %w[foreign institution pension individual].each do |key| %>
+                        <td class="market-change <%= cb_change_class(row[key]) %>"><%= cb_signed(row[key]) %></td>
+                      <% end %>
+                    </tr>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+          <% end %>
+
+          <p class="technical-note">
+            수급 단위 백만원(전일까지 확정) · 체결강도 <%= m["exec_strength"] || "—" %> · 14:30 이후 거래대금 비중 <%= m["pm_value_share"] ? "#{m["pm_value_share"]}%" : "—" %> · 20일선 이격 <%= m["ma20_disparity"] || "—" %>%
+            <% if m["limit_up"] %><strong class="cb-flag">상한가</strong><% end %>
+            <% if stock["warning"] %><strong class="cb-flag"><%= stock["warning"] %></strong><% end %>
+          </p>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+</section>

@@ -34,6 +34,7 @@ Rails.application.routes.draw do
 
   get "global_market", to: "global_market#index", as: :global_market
   get "market_overview", to: "market_overview#index", as: :market_overview
+  get "closing_bet/:date", to: "closing_bet_reports#show", as: :closing_bet_report, constraints: { date: /\d{4}-\d{2}-\d{2}/ }
 
   root "dashboard#index"
 end

@@ -1,0 +1,9 @@
+{
+  "name": "closing-bet-capture",
+  "private": true,
+  "type": "module",
+  "description": "웨이브라이더 종가배팅 후보 카드 캡처 (설치된 Google Chrome 사용)",
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

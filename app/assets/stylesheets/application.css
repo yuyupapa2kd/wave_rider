@@ -1100,3 +1100,25 @@ button:disabled, input:disabled { opacity:.55; cursor:not-allowed; }
 
 .collection-health-banner { color:var(--warning); background:var(--warning-soft); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:16px; }
 .collection-health-banner a { margin-left:8px; color:var(--warning); }
+
+/* 종가배팅 후보 카드 (/closing_bet/:date) */
+.cb-page { margin: 0 auto; max-width: 680px; }
+.cb-basis .market-change { font-weight: 700; }
+.cb-grid { display: grid; gap: 18px; }
+.cb-card { min-height: 0; width: 100%; }
+.cb-card.is-formal { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.cb-card.is-watch { border-color: var(--line); box-shadow: inset 4px 0 0 var(--muted); }
+.cb-grade { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 12px; font-weight: 700; padding: 4px 10px; white-space: nowrap; }
+.cb-card.is-formal .cb-grade { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-dark); }
+.cb-chart { border: 1px solid var(--line); border-radius: 6px; line-height: 0; overflow: hidden; }
+.cb-checks { border-collapse: collapse; font-size: 12px; width: 100%; }
+.cb-checks th, .cb-checks td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+.cb-checks th { color: var(--muted); font-weight: 700; }
+.cb-checks td:first-child { color: var(--muted); width: 16px; }
+.cb-checks td:nth-child(2) { white-space: nowrap; }
+.cb-checks td:last-child { text-align: right; white-space: nowrap; }
+.cb-pass { color: var(--accent-dark); font-weight: 700; }
+.cb-fail { color: var(--danger); font-weight: 700; }
+.cb-unknown { color: var(--muted); }
+.cb-flows td, .cb-flows th { font-size: 11px; }
+.cb-flag { background: var(--warning-soft); border-radius: 4px; color: var(--warning); margin-left: 6px; padding: 1px 6px; }

@@ -18,3 +18,4 @@
 
 /.venv-closing-bet/
 **/__pycache__/
+/script/closing_bet/node_modules/
